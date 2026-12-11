@@ -1,0 +1,121 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<link rel="icon" href="data:,">
+<title>Robot disassembly in MuJoCo — Franka Panda</title>
+<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin><link rel="stylesheet" href="https://fonts.googleapis.com/css2?display=swap&family=Work+Sans:wght@400;500;600&family=Anton">
+<script src="theme.js"></script>
+<style>
+:root{--text:#1e1e1f;--muted:#4b4b4d;--faint:#8c8c8f;--line:#e2e2e3;--line-2:#cfcfd1;--card:#ffffff;--accent:#ff5b1e}
+html.dark{--text:#f2f2f2;--muted:#c4c4c8;--faint:#8f8f94;--line:#3a3a3e;--line-2:#4c4c52;--card:#1b1b1e}
+/* styled after studio.pandamorphix.com: Anton / Work Sans, orange accent, square corners, transparent so the page's own light or dark background shows */
+html,body{margin:0;background:transparent;font-family:"Work Sans",-apple-system,"Segoe UI",Roboto,Arial,sans-serif;-webkit-font-smoothing:antialiased;color:var(--muted)}
+html.dark body:not(.embedded){background:#121214}
+body{padding:0}#box{padding:2px}
+.pv{position:relative;width:100%;aspect-ratio:16/10;max-height:680px;overflow:hidden;touch-action:none;cursor:grab}
+.pv:active{cursor:grabbing}
+.pv canvas{display:block;width:100%;height:100%}
+.lab{position:absolute;left:14px;top:14px;display:flex;flex-direction:column;gap:2px;padding:8px 12px 8px 12px;border-left:4px solid #ff5b1e;background:rgba(30,30,31,.78);color:#fff;pointer-events:none;max-width:calc(100% - 28px)}
+.lab em{font-style:normal;font-size:10.5px;font-weight:600;letter-spacing:.9px;text-transform:uppercase;color:#ff5b1e}
+.lab b{font:400 19px/1.15 "Anton",Impact,"Arial Narrow",sans-serif;letter-spacing:.3px;text-transform:uppercase}
+.lab span{font-size:12px;color:#d6d6d8}
+.bar{position:absolute;left:0;right:0;bottom:0;height:3px;background:rgba(127,127,127,.25);pointer-events:none}
+.bar i{display:block;height:100%;width:0;background:#ff5b1e}
+.hint{position:absolute;right:12px;bottom:12px;font-size:11.5px;color:#fff;background:rgba(30,30,31,.7);padding:4px 10px;pointer-events:none;transition:opacity .6s}
+.load{position:absolute;inset:0;display:flex;align-items:center;justify-content:center;font-size:13px}
+.ctl{display:flex;align-items:center;gap:10px;flex-wrap:wrap;margin-top:10px}
+.ctl button,.steps button{font:inherit;border:1px solid var(--line-2);background:var(--card);color:var(--text);border-radius:0;cursor:pointer}
+.ctl button{padding:7px 14px;font-size:12px;font-weight:500;letter-spacing:.8px;text-transform:uppercase;min-width:84px}
+.ctl button.main{background:var(--accent);border-color:var(--accent);color:#fff}
+.ctl input[type=range]{flex:1 1 220px;accent-color:var(--accent)}
+.ctl .t{font-size:12px;color:var(--faint);min-width:70px;text-align:right;font-variant-numeric:tabular-nums}
+.steps{display:flex;flex-wrap:wrap;gap:6px;margin-top:10px}
+.steps button{padding:5px 10px;font-size:12.5px;color:var(--muted)}
+.steps button:hover{border-color:var(--text);color:var(--text)}
+.steps button.on{border-color:var(--accent);color:var(--text);box-shadow:inset 0 -3px 0 var(--accent)}
+.load{color:var(--faint)}
+</style>
+</head>
+<body>
+<div id="box">
+<div class="pv" id="pv">
+  <div class="load" id="load">Loading the MuJoCo run…</div>
+  <div class="lab"><em id="em">MuJoCo simulation · Franka Panda</em><b id="step">&nbsp;</b><span id="tool"></span></div>
+  <div class="hint" id="hint">Drag to rotate · scroll or pinch to zoom · right-drag or two fingers to pan</div>
+  <div class="bar"><i id="prog"></i></div>
+</div>
+<div class="ctl"><button id="play" class="main">Pause</button><input id="seek" type="range" min="0" max="1000" value="0" aria-label="Position in the run"><span class="t" id="time"></span></div>
+<div class="steps" id="steps"></div>
+</div>
+<script type="importmap">{"imports":{"three":"./vendor/three.module.js"}}</script>
+<script type="module">
+import * as THREE from "three";
+import {OrbitControls} from "./vendor/OrbitControls.js";
+const $ = id => document.getElementById(id), host = $("pv");
+const embedded = window.self !== window.top; if (embedded) document.body.classList.add("embedded");
+const postHeight = () => { if (embedded) parent.postMessage({smx: "height", page: "panda", h: Math.ceil($("box").getBoundingClientRect().height)}, "*"); };
+new ResizeObserver(postHeight).observe(document.body);
+
+/* 3D view: rotate, zoom and pan with the mouse or touch */
+const renderer = new THREE.WebGLRenderer({antialias: true, alpha: true}); renderer.setPixelRatio(Math.min(devicePixelRatio, 2)); host.prepend(renderer.domElement);
+const scene = new THREE.Scene(), camera = new THREE.PerspectiveCamera(38, 1.6, 0.01, 30); camera.up.set(0, 0, 1);
+const ctl = new OrbitControls(camera, renderer.domElement); ctl.enableDamping = true; ctl.dampingFactor = 0.08; ctl.screenSpacePanning = true; ctl.minDistance = 0.3; ctl.maxDistance = 5;
+camera.position.set(1.55, -1.30, 1.00); ctl.target.set(0.33, 0.02, 0.24); ctl.update();
+scene.add(new THREE.HemisphereLight(0xffffff, 0x6a7580, 1.2)); const sun = new THREE.DirectionalLight(0xffffff, 1.4); sun.position.set(0.8, -1, 2); scene.add(sun);
+let VIS = true;
+function resize(){ const w = host.clientWidth, h = host.clientHeight; if (!w) return; renderer.setSize(w, h, false); camera.aspect = w / h; camera.updateProjectionMatrix(); }
+new ResizeObserver(resize).observe(host);
+new IntersectionObserver(es => { VIS = es[es.length - 1].isIntersecting; }).observe(host);
+let hintGone = false; ctl.addEventListener("start", () => { if (!hintGone){ hintGone = true; $("hint").style.opacity = 0; } });
+
+/* the recorded MuJoCo run (body poses at 20 frames/s), played in a loop */
+const dec = (s, T) => { const b = atob(s), u = new Uint8Array(b.length); for (let i = 0; i < b.length; i++) u[i] = b.charCodeAt(i); return new T(u.buffer); };
+const D = await new Promise((ok, no) => { const s = document.createElement("script"); s.src = "panda-run.js"; s.onload = () => ok(window.PANDA_RUN); s.onerror = no; document.head.appendChild(s); });
+const byBody = {}, world = new THREE.Group(); scene.add(world);
+const G = n => byBody[n] || (byBody[n] = (() => { const g = new THREE.Group(); world.add(g); return g; })());
+for (const g of D.geometry){
+  const geo = new THREE.BufferGeometry(); geo.setAttribute("position", new THREE.BufferAttribute(dec(g.v, Float32Array), 3));
+  geo.setIndex(new THREE.BufferAttribute(dec(g.f, Uint32Array), 1)); geo.computeVertexNormals();
+  G(g.body).add(new THREE.Mesh(geo, new THREE.MeshStandardMaterial({color: new THREE.Color(...g.color), roughness: 0.6, metalness: 0.15, transparent: g.opacity < 0.99, opacity: g.opacity})));
+}
+for (const [n, p] of Object.entries(D.static)) if (byBody[n]){ byBody[n].position.set(p[0], p[1], p[2]); byBody[n].quaternion.set(p[4], p[5], p[6], p[3]); }
+const groups = D.bodies.map(G), nb = groups.length, F = dec(D.frames, Float32Array), CAPI = dec(D.cap, Uint16Array);
+const TOOLF = D.toolframe ? dec(D.toolframe, Uint8Array) : null, toolG = Object.entries(D.toolbody || {}).filter(([n]) => byBody[n]).map(([n, k]) => [byBody[n], D.tools.indexOf(k)]);
+let screw = 0, insert = 0;
+const NAMES = D.captions.map(c => { const op = c.split(" · ")[1] || c, tool = c.split(" · ")[2] || "";
+  if (/^unscrew/.test(op)) return [`Screw ${++screw} out`, tool];
+  if (/lift Top/.test(op)) return ["Lift the lid", tool];
+  if (/lift Insert/.test(op)) return [`Lift insert ${++insert}`, tool];
+  return [op, tool]; });
+const START = NAMES.map((_, k) => CAPI.indexOf(k));
+$("steps").innerHTML = NAMES.map(([n], k) => `<button data-k="${k}">${k + 1} · ${n}</button>`).join("");
+$("steps").onclick = e => { const b = e.target.closest("button"); if (b){ setFrame(START[+b.dataset.k]); tf = 0; } };
+let cur = -1, lastStep = -1, playing = true;
+$("play").onclick = () => { playing = !playing; $("play").textContent = playing ? "Pause" : "Play"; };
+$("seek").oninput = e => { setFrame(Math.round(+e.target.value / 1000 * (D.n - 1))); tf = 0; };
+function setFrame(i){
+  cur = i;
+  for (let k = 0; k < nb; k++){ const o = (cur * nb + k) * 7; groups[k].position.set(F[o], F[o + 1], F[o + 2]); groups[k].quaternion.set(F[o + 4], F[o + 5], F[o + 6], F[o + 3]); }
+  if (TOOLF) for (const [g, k] of toolG) g.visible = TOOLF[cur] === k;
+  const s = CAPI[cur];
+  if (s !== lastStep){ lastStep = s; $("step").textContent = `Step ${s + 1} / ${NAMES.length} · ${NAMES[s][0]}`; $("tool").textContent = NAMES[s][1];
+    [...$("steps").children].forEach((b, k) => b.classList.toggle("on", k === s)); }
+  $("prog").style.width = (100 * cur / (D.n - 1)).toFixed(2) + "%";
+  $("seek").value = Math.round(1000 * cur / (D.n - 1)); $("time").textContent = `${(cur / D.fps).toFixed(0)} / ${(D.n / D.fps).toFixed(0)} s`;
+}
+$("load").remove(); resize(); setFrame(0); postHeight();
+let last = performance.now(), tf = 0;
+function loop(now){
+  const dt = Math.min(0.05, (now - last) / 1000); last = now;
+  if (VIS){
+    if (playing) tf += dt * D.fps; if (tf >= 1){ const k = Math.floor(tf); tf -= k; setFrame((cur + k) % D.n); }
+    ctl.update(); renderer.render(scene, camera);
+  }
+  requestAnimationFrame(loop);
+}
+requestAnimationFrame(loop);
+</script>
+</body>
+</html>
