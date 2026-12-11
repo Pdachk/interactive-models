@@ -12,6 +12,7 @@ Live 3D models with sliders and plots, computed in the visitor's browser (no ser
 |---|---|
 | `robot.html`, `lbracket.html`, `index.html` | the pages |
 | `widget.css`, `widget.js` | look and layout; sliders, live plots, 3D views |
+| `portfolio.js`, `panda-poster.jpg` | portfolio cards on studio.pandamorphix.com (loaded by a Hidden embed in Carrd) and the Panda demo's card picture |
 | `theme.js` | light / dark mode: follows studio.pandamorphix.com when embedded there; opened directly, follows the computer (or `?theme=dark`) |
 | `gl3d.js`, `plots.js` | WebGL 3D viewer and SVG plots |
 | `robot.js` | robot kinematics, torques, working area and trajectory (re-implementation of the paper's published equations) |
