@@ -9,7 +9,7 @@
 <script src="theme.js"></script>
 <style>
 :root{--text:#1e1e1f;--muted:#4b4b4d;--faint:#8c8c8f;--line:#e2e2e3;--line-2:#cfcfd1;--card:#ffffff;--accent:#ff5b1e}
-html.dark{--text:#f2f2f2;--muted:#c4c4c8;--faint:#8f8f94;--line:#3a3a3e;--line-2:#4c4c52;--card:#1b1b1e}
+html.dark{--text:#f2f2f2;--muted:#c4c4c8;--faint:#8f8f94;--line:#3a3a3e;--line-2:#4c4c52;--card:#1b1b1e;color-scheme:dark}
 /* styled after studio.pandamorphix.com: Anton / Work Sans, orange accent, square corners, transparent so the page's own light or dark background shows */
 html,body{margin:0;background:transparent;font-family:"Work Sans",-apple-system,"Segoe UI",Roboto,Arial,sans-serif;-webkit-font-smoothing:antialiased;color:var(--muted)}
 html.dark body:not(.embedded){background:#121214}
@@ -49,10 +49,11 @@ body{padding:0}#box{padding:2px}
 <div class="ctl"><button id="play" class="main">Pause</button><input id="seek" type="range" min="0" max="1000" value="0" aria-label="Position in the run"><span class="t" id="time"></span></div>
 <div class="steps" id="steps"></div>
 </div>
-<script type="importmap">{"imports":{"three":"./vendor/three.module.js"}}</script>
+<script>setTimeout(function(){var l=document.getElementById("load");if(l)l.textContent="The run could not be loaded. Please reload the page.";},25000);</script>
+<script type="importmap">{"imports":{"three":"./three.module.js"}}</script>
 <script type="module">
 import * as THREE from "three";
-import {OrbitControls} from "./vendor/OrbitControls.js";
+import {OrbitControls} from "./OrbitControls.js";
 const $ = id => document.getElementById(id), host = $("pv");
 const embedded = window.self !== window.top; if (embedded) document.body.classList.add("embedded");
 const postHeight = () => { if (embedded) parent.postMessage({smx: "height", page: "panda", h: Math.ceil($("box").getBoundingClientRect().height)}, "*"); };

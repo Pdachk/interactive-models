@@ -21,7 +21,7 @@ Live 3D models with sliders and plots, computed in the visitor's browser (no ser
 | `robot-data.json`, `lbracket-data.json` | model data; the L-bracket FEA table and saved GNN predictions |
 | `robot-part-*.f32` | robot CAD parts (decimated, float32 triangle lists, mm) |
 | `panda-run.js` | recorded MuJoCo run of the Panda (meshes and body poses at 20 frames/s) |
-| `vendor/` | three.js r160 and OrbitControls (MIT) |
+| `three.module.js`, `OrbitControls.js` | three.js r160 and its orbit controls (MIT) |
 | `THIRD_PARTY_LICENSES.md`, `LICENSE-*.txt` | licences of the robot model and three.js |
 
 Fonts: Work Sans and Anton from Google Fonts (same as studio.pandamorphix.com).
