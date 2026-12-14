@@ -34,6 +34,11 @@ small.g{color:var(--ok)}small.w{color:var(--warn)}small.b{color:var(--bad)}
 html.dark svg [fill="#9b9b9e"]{fill:#6d6d73}
 .pfsel{display:flex;align-items:center;gap:6px;font-size:12px;font-weight:600;text-transform:uppercase;letter-spacing:.6px;color:var(--text)}
 .pfsel .sel.sm{text-transform:none}
+.sk{margin:4px 0 10px}.sk svg{display:block;background:var(--card);border:1px solid var(--line);touch-action:none}
+.sk-t{font-size:12.5px;color:var(--muted);font-weight:500;margin-bottom:4px}.sk-c{font-size:11px;color:var(--faint);margin-top:3px}
+.sk-o{fill:var(--line);stroke:var(--muted);stroke-width:.6;vector-effect:non-scaling-stroke}
+.sk-h{fill:var(--card);stroke:var(--accent);stroke-width:2;vector-effect:non-scaling-stroke;cursor:grab}.sk-h.on{fill:var(--accent-soft)}.sk-hit{fill:transparent;cursor:grab}.sk-hit:active{cursor:grabbing}
+.sk-fix{stroke:var(--blue);stroke-width:4;vector-effect:non-scaling-stroke}.sk-f{stroke:#d62f2f;stroke-width:2;vector-effect:non-scaling-stroke;fill:none}
 @media (max-width:900px){#try .xform{order:0}#try .xviews{order:1}}
 </style>
 <script src="theme.js"></script>

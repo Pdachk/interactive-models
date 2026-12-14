@@ -33,7 +33,17 @@
   function kind(e) { for (var i = 0; i !== e.classList.length; i++) if (COMP.test(e.classList[i])) return e.classList[i].split("-")[0]; return null; }
   function norm(t) { return t.toLowerCase().replace(/\s+/g, " ").trim(); }
 
+  /* Carrd click-to-play videos: new VideoThumbnail('video07', 'video', {"src": "assets/videos/video07.mp4", ...}) in an inline script */
+  var THUMBS = {};
+  function readThumbs() {
+    var re = /VideoThumbnail\(\s*'([^']+)'\s*,\s*'([^']+)'\s*,\s*(\{[\s\S]*?\})\s*\)/g;
+    [].forEach.call(document.querySelectorAll("script:not([src])"), function (sc) {
+      var t = sc.textContent, m; if (t.indexOf("VideoThumbnail(") < 0) return;
+      while ((m = re.exec(t))) { try { var o = JSON.parse(m[3].replace(/,\s*\}$/, "}")); THUMBS[m[1]] = { type: m[2], src: o.src || o["data-src"] || "" }; } catch (x) {} }
+    });
+  }
   function collect(sec) {
+    readThumbs();
     var head = null, seq = [], hidden = [], stop = false;
     [].forEach.call(sec.children, function (c) {
       if (stop) return;
@@ -57,6 +67,11 @@
           if (s) cur.imgs.push({ t: "img", s: s, f: a && /\.(jpe?g|png|webp|gif)(\?|$)/i.test(a.getAttribute("href")) ? a.getAttribute("href") : s }); } }
       else if (k === "gallery") { [].forEach.call(e.querySelectorAll("a"), function (a) { var im = a.querySelector("img"), s = im && (im.getAttribute("data-src") || im.getAttribute("src")); if (s) cur.imgs.push({ t: "img", s: s, f: a.getAttribute("href") || s }); }); }
       else if (k === "video") {   /* every video in the item, Carrd video files and YouTube / Vimeo */
+        if (!e.querySelector("video,iframe")) {   /* click-to-play video: Carrd shows a thumbnail and keeps the file address in its own script */
+          var th = e.querySelector("img"), cfg = THUMBS[e.id];
+          if (cfg && cfg.src) cur.vids.push(cfg.type === "video" ? { t: "vid", s: cfg.src, p: th ? th.getAttribute("src") : "" } : { t: "ifr", s: cfg.src, p: "" });
+          else if (th && /_thumbnail\.(jpe?g|png|webp)/i.test(th.getAttribute("src") || "")) cur.vids.push({ t: "vid", s: th.getAttribute("src").replace(/_thumbnail\.(jpe?g|png|webp)/i, ".mp4"), p: th.getAttribute("src") });
+        }
         [].forEach.call(e.querySelectorAll("video"), function (v) { var s = v.getAttribute("src") || v.getAttribute("data-src") || (v.querySelector("source") && v.querySelector("source").getAttribute("src"));
           if (s) cur.vids.push({ t: "vid", s: s, p: v.getAttribute("poster") || "" });
           v.pause(); v.removeAttribute("autoplay"); v.preload = "none"; v.removeAttribute("src"); try { v.load(); } catch (x) {} });   /* hidden original: stop it downloading */

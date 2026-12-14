@@ -73,6 +73,7 @@
         <div class="fld"><label for="f-fam"><span>Bracket family</span></label><select id="f-fam" class="sel">${Object.entries(FAM).map(([k, f]) => `<option value="${k}">${esc(f.name)}</option>`).join("")}</select></div>
         <div class="fld"><label for="f-src"><span>Start from</span></label><select id="f-src" class="sel"><option value="cad">The authors' CAD model (Fig. 1)</option><option value="test">A held-out test design from the paper</option></select></div>
         <div class="tst" id="tst"><span id="tst-id"></span><button class="btn" id="tst-next" type="button">Next test design →</button></div>
+        <div class="sk" id="sk"></div>
         ${SL.map(fld).join("")}
         <div class="xbtns"><button class="btn" id="reset" type="button">Reset</button></div>
       </div>
@@ -108,7 +109,34 @@
     rn.min = nn.min = f.n[0]; rn.max = nn.max = f.n[1];
     inputs.n.el.style.display = f.n[0] === f.n[1] ? "none" : ""; inputs.S.el.style.display = inputs.off.el.style.display = f.n[1] ? "" : "none";
     $("#tst").style.display = st.src === "test" ? "" : "none";
+    if (!drag) sketch();
     if (st.test) $("#tst-id").textContent = `${st.test.id} (${st.test.n} hole${st.test.n === 1 ? "" : "s"}) · ${st.k[st.fam] + 1} of ${byFam(st.fam).length}` + (st.pristine ? "" : " — modified");
+  }
+  // 2D sketch of the profile: drag a hole to move it (it stays inside the paper's leg interval; Level 2 and 4 holes can change leg)
+  const SVGNS = "http://www.w3.org/2000/svg";
+  let drag = null;
+  function sketch() {
+    const el = $("#sk"), p = st.p, { L, H, t, r } = p, holes = holesNow(), pad = 4, w = L + 2 * pad, h = H + 2 * pad;
+    const outline = `M0 0 L${L} 0 L${L} ${t} L${t + r} ${t} A${r} ${r} 0 0 0 ${t} ${t + r} L${t} ${H} L0 ${H} Z`;
+    el.innerHTML = `<div class="sk-t">${holes.length ? "Drag a hole to move it" : "Profile"}</div><svg viewBox="${-pad} ${-pad} ${w} ${h}" width="100%"><g transform="translate(0 ${H}) scale(1 -1)">
+      <path d="${outline}" class="sk-o"/>${holes.map((q, i) => `<circle cx="${q[0]}" cy="${q[1]}" r="${q[2]}" class="sk-h" data-v="${i}"/><circle cx="${q[0]}" cy="${q[1]}" r="${Math.max(q[2] * 1.4, 0.045 * Math.max(L, H))}" class="sk-hit" data-i="${i}"/>`).join("")}
+      <line x1="0" y1="0" x2="0" y2="${H}" class="sk-fix"/><path d="M${L} ${t + 2} l0 ${Math.max(6, H * 0.12)}" class="sk-f"/></g></svg>
+      <div class="sk-c">clamped edge on the left · load F at the right end</div>`;
+    const svg = $("svg", el), g = $("g", svg);
+    const toMM = e => { const pt = svg.createSVGPoint(); pt.x = e.clientX; pt.y = e.clientY; return pt.matrixTransform(g.getScreenCTM().inverse()); };
+    $$(".sk-hit", el).forEach(c => c.addEventListener("pointerdown", e => { e.preventDefault(); c.setPointerCapture(e.pointerId); const v = $(`.sk-h[data-v="${c.dataset.i}"]`, el); drag = { i: +c.dataset.i, c: [c, v] }; v.classList.add("on"); }));
+    svg.addEventListener("pointermove", e => {
+      if (!drag) return;
+      const m = toMM(e), hs = holesNow(), a = hs[drag.i][2], h0 = st.rel[drag.i];
+      if (st.pristine) { const R = toRel(st.p, st.test.holes); st.rel = R.rel; st.S = R.S; st.pristine = false; }
+      let leg = h0.leg; if (st.fam !== "L3") leg = m.y > t + r && m.x < t * 1.5 ? "v" : m.x > t + r || m.y < t ? "h" : leg;
+      const I = interval(p, leg, a), along = leg === "h" ? m.x : m.y, across = leg === "h" ? m.y : m.x;
+      Object.assign(st.rel[drag.i], { leg, s: I.hi > I.lo ? Math.min(1, Math.max(0, (along - I.lo) / (I.hi - I.lo))) : 0.5, c: I.half > 0 ? (cm => Math.min(cm, Math.max(-cm, (across - t / 2) / I.half)))(Math.max(0, (t / 2 - a - 0.02 * t) / I.half)) : 0 });
+      const q = fromRel(p, st.S, st.rel)[drag.i]; drag.c.forEach(c => { c.setAttribute("cx", q[0]); c.setAttribute("cy", q[1]); });
+      compute();
+    });
+    const end = () => { if (!drag) return; drag = null; syncForm(); compute(true); };
+    svg.addEventListener("pointerup", end); svg.addEventListener("pointercancel", end);
   }
   function change(k, val) {
     if (["L", "H", "t", "b", "r", "F"].includes(k)) st.p[k] = val;
