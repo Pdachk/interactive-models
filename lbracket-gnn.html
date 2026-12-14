@@ -1,0 +1,48 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Descriptor model or graph neural network? Perforated L-brackets — interactive</title>
+<meta name="description" content="Interactive companion to Dachkinov & Tanev (2026), Discover Applied Sciences: descriptor MLP vs graph neural network for L-brackets with 0–8 holes, with a finite-element model solved in the browser.">
+<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin><link rel="stylesheet" href="https://fonts.googleapis.com/css2?display=swap&family=Work+Sans:wght@400;500;600&family=Anton">
+<link rel="stylesheet" href="widget.css">
+<style>
+.sel{width:100%;margin-top:4px;background:var(--card);color:var(--text);border:1px solid var(--line-2);border-radius:0;padding:7px 8px;font:13px "Work Sans",sans-serif}
+.sel:focus{outline:2px solid var(--accent);outline-offset:-1px}
+.sel.sm{width:auto;margin:0 0 0 8px;padding:3px 6px;font-size:12px;text-transform:none;letter-spacing:0}
+.tst{display:flex;flex-direction:column;gap:6px;font-size:11.5px;color:var(--faint);margin:2px 0 6px;font-family:var(--mono)}
+.tst .btn{align-self:flex-start;font-family:"Work Sans",sans-serif}
+table.t{width:100%;border-collapse:collapse;font-size:12.5px}
+table.t th{text-align:left;font-weight:600;color:var(--muted);border-bottom:1px solid var(--line-2);padding:6px 8px;font-size:11.5px}
+table.t td{border-bottom:1px solid var(--line);padding:6px 8px;color:var(--text)}
+table.t td.num{font-variant-numeric:tabular-nums;white-space:nowrap}
+table.t small{font-size:11px;margin-left:3px}
+small.g{color:var(--ok)}small.w{color:var(--warn)}small.b{color:var(--bad)}
+.tablewrap{overflow-x:auto}
+.caption{font-size:11.5px;color:var(--faint);margin-top:8px;line-height:1.5}
+.dom{font-size:12.5px;padding:8px 10px;margin:4px 0 8px;border-left:4px solid var(--ok);background:var(--bg);color:var(--text)}
+.dom.out{border-left-color:var(--warn)}
+.rules{list-style:none;margin:0;padding:0;font-size:12px}
+.rules li{display:flex;gap:8px;align-items:baseline;padding:3px 0;border-bottom:1px solid var(--line);color:var(--muted)}
+.rules li span{width:14px;font-weight:600}.rules li.ok span{color:var(--ok)}.rules li.no span{color:var(--bad)}.rules li.no{color:var(--text)}
+.rules li em{margin-left:auto;font-style:normal;color:var(--faint);font-variant-numeric:tabular-nums}
+.gsvg{display:block;background:var(--bg);border:1px solid var(--line)}
+.gl-legend .lg i{display:inline-block;width:9px;height:9px;border-radius:50%;margin-right:4px;vertical-align:-1px}
+.foot p{margin:0 0 8px;line-height:1.55}.foot a{color:var(--accent)}
+#busy{position:absolute;top:10px;left:10px;font-size:12px;color:var(--muted);background:var(--card);border:1px solid var(--line);padding:4px 9px}
+html.dark svg [fill="#9b9b9e"]{fill:#6d6d73}
+.pfsel{display:flex;align-items:center;gap:6px;font-size:12px;font-weight:600;text-transform:uppercase;letter-spacing:.6px;color:var(--text)}
+.pfsel .sel.sm{text-transform:none}
+@media (max-width:900px){#try .xform{order:0}#try .xviews{order:1}}
+</style>
+<script src="theme.js"></script>
+</head>
+<body>
+<div id="app"><div class="empty">Loading the interactive model…</div></div>
+<noscript><div class="empty">This interactive model needs JavaScript.</div></noscript>
+<script src="gl3d.js"></script>
+<script src="plots.js"></script>
+<script src="page_lbgnn.js"></script>
+</body>
+</html>
